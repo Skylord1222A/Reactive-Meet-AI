@@ -1,0 +1,44 @@
+{
+  "baseSepolia": {
+    "chainId": 84532,
+    "verdictRegistry": "0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8",
+    "bountyEscrow": "0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f",
+    "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
+    "transactions": {
+      "deployVerdictRegistry": "0x68e6ab7405e784497e88e3f259be678bca64abb88a99696f32088b6bd9e963ce",
+      "deployBountyEscrow": "0xae6b0c3ac0669f4ad05a88f3f1c2a3055d90de58404f0b4f7d7157f07edf5bca"
+    }
+  },
+  "lasna": {
+    "chainId": 5318007,
+    "verdictReactive": "0xCA64550c0a73ccf088CDa703CA8B838d08756666",
+    "transactions": {
+      "deployVerdictReactive": "0x636083f2bc5a48b233e574f838818aeb58437fa74c889452bd0dfa78ffb0972d",
+      "setBountyEscrow": "0xd623c214d1b1abed1accb12d4461056119a6a4e00d3dc54338a74e1c5704e3ed"
+    }
+  },
+  "evaluator": "0x9e09338031393b1590D325c54690afEA9C88b976",
+  "legacy": {
+    "v1": {
+      "note": "First deployment, superseded. The escrow paid LOCKED verdicts but could not pay APPROVED ones: the 250,000 callback gas limit left only ~92,000 gas after the callback proxy's 130,000 overhead, below the ~96,000 the APPROVED branch needs. Kept for audit only; do not use.",
+      "baseSepolia": {
+        "chainId": 84532,
+        "verdictRegistry": "0x861fd1066d72c27c21379F985FaD25FFb1E9795b",
+        "bountyEscrow": "0xCA64550c0a73ccf088CDa703CA8B838d08756666",
+        "transactions": {
+          "deployVerdictRegistry": "0x9e1f400e39e4c63caad10eba0cff83d0bc689574ec9fb12448672830fb0ac558",
+          "deployBountyEscrow": "0x6ad5b42cc8111b58da864676060bdc68f7a0761a613b4c9bf3f9f242196d84b4"
+        }
+      },
+      "lasna": {
+        "chainId": 5318007,
+        "verdictReactive": "0x639f36b77427a847fe619F6Db58bF24Ace562997",
+        "transactions": {
+          "deployVerdictReactive": "0x9da3dc2b6fe66153a01cc7b67f99d0d50d959477b3c5a605c32ed0cd6967d0a8",
+          "setBountyEscrow": "0x17122e22efd400ed6cdeaa75ab88a3ce147a14229d53d0eac069986486124f9f"
+        }
+      }
+    }
+  }
+}

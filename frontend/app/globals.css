@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1100px 500px at 15% -10%, rgba(79, 70, 229, 0.25), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(14, 165, 233, 0.18), transparent 55%),
+    #020617;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.4);
+}

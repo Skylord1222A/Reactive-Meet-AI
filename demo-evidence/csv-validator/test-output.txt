@@ -1,0 +1,14 @@
+✔ accepts a valid row (3.2634ms)
+✔ trims surrounding whitespace (1.8021ms)
+✔ reports a missing name (0.2413ms)
+✔ reports a missing email (0.178ms)
+✔ reports a malformed email (0.2569ms)
+✔ reports both errors for an empty row (0.2433ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.4204

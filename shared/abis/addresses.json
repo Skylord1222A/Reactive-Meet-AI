@@ -1,0 +1,12 @@
+{
+  "baseSepolia": {
+    "verdictRegistry": "0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8",
+    "bountyEscrow": "0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f",
+    "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585"
+  },
+  "lasna": {
+    "verdictReactive": "0xCA64550c0a73ccf088CDa703CA8B838d08756666"
+  },
+  "evaluator": "0x9e09338031393b1590D325c54690afEA9C88b976"
+}

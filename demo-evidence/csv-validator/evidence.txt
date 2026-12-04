@@ -1,0 +1,117 @@
+# CSV row validator (Node.js built-ins only)
+
+Implementation:
+```js
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Validates one CSV row object with required name/email fields.
+ * Trims whitespace and returns structured, human-readable errors.
+ */
+export function validateRow(row) {
+  const errors = [];
+  const value = {};
+
+  for (const field of ["name", "email"]) {
+    const raw = row[field];
+    if (typeof raw !== "string" || raw.trim() === "") {
+      errors.push(`${field} is required`);
+      continue;
+    }
+    value[field] = raw.trim();
+  }
+
+  if (value.email !== undefined && !EMAIL_RE.test(value.email)) {
+    errors.push("email is invalid");
+  }
+
+  return { ok: errors.length === 0, errors, value };
+}
+```
+
+Tests:
+```js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateRow } from "./validate.mjs";
+
+test("accepts a valid row", () => {
+  const result = validateRow({ name: "Ada Lovelace", email: "ada@example.com" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.value, { name: "Ada Lovelace", email: "ada@example.com" });
+});
+
+test("trims surrounding whitespace", () => {
+  const result = validateRow({ name: "  Ada Lovelace  ", email: "\tada@example.com \n" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { name: "Ada Lovelace", email: "ada@example.com" });
+});
+
+test("reports a missing name", () => {
+  const result = validateRow({ name: "   ", email: "ada@example.com" });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, ["name is required"]);
+});
+
+test("reports a missing email", () => {
+  const result = validateRow({ name: "Ada Lovelace" });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, ["email is required"]);
+});
+
+test("reports a malformed email", () => {
+  const result = validateRow({ name: "Ada Lovelace", email: "ada at example" });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, ["email is invalid"]);
+});
+
+test("reports both errors for an empty row", () => {
+  const result = validateRow({});
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, ["name is required", "email is required"]);
+});
+```
+
+Actual `node --test` output (run in this directory):
+```
+✔ accepts a valid row (3.2634ms)
+✔ trims surrounding whitespace (1.8021ms)
+✔ reports a missing name (0.2413ms)
+✔ reports a missing email (0.178ms)
+✔ reports a malformed email (0.2569ms)
+✔ reports both errors for an empty row (0.2433ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.4204
+```
+
+MIT license:
+```
+MIT License
+
+Copyright (c) 2026 Autonomous Compute Judge demo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
