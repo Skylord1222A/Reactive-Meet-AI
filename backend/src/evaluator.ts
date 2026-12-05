@@ -25,11 +25,14 @@ export type ValidateProviderOutput = (raw: unknown, model: string, source: Provi
 /// Must match the class name thrown by gemini.ts for empty/non-JSON output.
 const INVALID_OUTPUT_ERROR_NAME = "GeminiInvalidOutputError";
 
-/// The Groq fallback is reserved for genuine transient provider failures: timeout/abort,
-/// network failure, HTTP 408, HTTP 429, and HTTP 5xx. HTTP 409/425 and terminal errors
-/// (e.g. 401/403/404) are not fallback conditions and route to human review. Malformed or
-/// schema-invalid output is tagged separately and never treated as an outage.
+/// The Groq fallback is reserved for genuine provider failures: timeout/abort, network
+/// failure, HTTP 408, HTTP 429, and HTTP 5xx. An HTTP 404 is eligible only when its message
+/// identifies an unavailable, unsupported, or nonexistent model; generic 404s, 401/403,
+/// 409/425, and malformed or schema-invalid output remain terminal and route to human
+/// review. A 404 is never retried.
 const FALLBACK_HTTP_STATUS = new Set([408, 429]);
+const MODEL_UNAVAILABLE_404_PATTERN =
+  /\bmodels?\b[\s\S]{0,160}\b(?:not found|not supported|no longer available|does not exist)\b/i;
 const FALLBACK_MESSAGE_PATTERN =
   /\b(?:408|429|5\d{2})\b|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|fetch failed|network error|socket hang up|socket error|timed? ?out|aborted/i;
 
@@ -45,12 +48,14 @@ export function isGenuineProviderFailure(err: unknown): boolean {
   else if (typeof e.code === "number" && Number.isFinite(e.code)) status = e.code;
   else if (typeof e.code === "string" && /^\d{3}$/.test(e.code)) status = Number(e.code);
 
+  const message = typeof e.message === "string" ? e.message : String(err);
+
   if (status !== null) {
+    if (status === 404) return MODEL_UNAVAILABLE_404_PATTERN.test(message);
     return FALLBACK_HTTP_STATUS.has(status) || (status >= 500 && status <= 599);
   }
   if (name === "AbortError" || name === "TimeoutError") return true;
 
-  const message = typeof e.message === "string" ? e.message : String(err);
   return FALLBACK_MESSAGE_PATTERN.test(message);
 }
 
@@ -106,7 +111,7 @@ export async function evaluateWithFallback(
       log(`gemini failed without a genuine provider outage; routing to review: ${message}`);
       return {
         verdict: policy(
-          `Gemini failed without a genuine provider outage (${message}); the fallback is reserved for timeouts, rate limits, 5xx/unavailable service, and network failures. Routed to human review.`
+          `Gemini failed without a genuine provider outage (${message}); the fallback is reserved for timeouts, rate limits, 5xx/unavailable service, model unavailability, and network failures. Routed to human review.`
         ),
         provider: "policy",
         model: "none",

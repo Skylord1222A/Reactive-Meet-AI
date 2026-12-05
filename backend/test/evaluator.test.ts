@@ -156,6 +156,79 @@ for (const status of [409, 425]) {
   });
 }
 
+test("Gemini model-unavailable 404 triggers the Groq fallback", async () => {
+  const groq = countingGroq(async () => modelOutput());
+  const outcome = await runFallback({
+    gemini: {
+      model: "gemini-test",
+      run: async () => {
+        throw Object.assign(
+          new Error(
+            "models/gemini-2.5-flash is not found for API version v1beta, or is not supported for generateContent."
+          ),
+          { status: 404 }
+        );
+      },
+    },
+    groq: groq.provider,
+  });
+
+  assert.equal(groq.state.calls, 1);
+  assert.equal(outcome.provider, "groq");
+  assert.equal(outcome.verdict.statusName, "APPROVED");
+});
+
+test("generic Gemini 404 is terminal: Groq is not called", async () => {
+  const groq = countingGroq(async () => modelOutput());
+  const outcome = await runFallback({
+    gemini: {
+      model: "gemini-test",
+      run: async () => {
+        throw Object.assign(new Error("404 page not found"), { status: 404 });
+      },
+    },
+    groq: groq.provider,
+  });
+
+  assert.equal(groq.state.calls, 0);
+  assert.equal(outcome.provider, "policy");
+  assert.equal(outcome.verdict.statusName, "NEEDS_REVIEW");
+  assert.match(outcome.verdict.reason, /without a genuine provider outage/i);
+});
+
+test("Gemini model-unavailable 404 with no Groq configured yields NEEDS_REVIEW", async () => {
+  const outcome = await runFallback({
+    gemini: {
+      model: "gemini-test",
+      run: async () => {
+        throw Object.assign(new Error("model gemini-2.5-flash does not exist"), { status: 404 });
+      },
+    },
+    groq: null,
+  });
+
+  assert.equal(outcome.provider, "policy");
+  assert.equal(outcome.verdict.statusName, "NEEDS_REVIEW");
+  assert.match(outcome.verdict.reason, /no fallback provider/);
+});
+
+test("Gemini HTTP 403 is terminal: Groq is not called", async () => {
+  const groq = countingGroq(async () => modelOutput());
+  const outcome = await runFallback({
+    gemini: {
+      model: "gemini-test",
+      run: async () => {
+        throw Object.assign(new Error("permission denied"), { status: 403 });
+      },
+    },
+    groq: groq.provider,
+  });
+
+  assert.equal(groq.state.calls, 0);
+  assert.equal(outcome.provider, "policy");
+  assert.equal(outcome.verdict.statusName, "NEEDS_REVIEW");
+});
+
 test("Gemini malformed JSON is not a provider failure: Groq is not called, result is NEEDS_REVIEW", async () => {
   const groq = countingGroq(async () => modelOutput());
   const geminiCfg = {
