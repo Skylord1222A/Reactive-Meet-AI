@@ -53,6 +53,8 @@ Part 3 demonstrates the actual testnet payout.
 > 43/43 Hardhat tests and 50/50 backend tests. **Testnets only — there is no mainnet
 > deployment.**
 
+> **Demo note:** this testnet demonstration used a single test wallet for the bounty creator, developer, and evaluator roles, for convenience. In the design, the evaluator is a separate signing key, and disputed submissions stay locked for human review.
+
 ## Judge quick facts
 
 - **What it does:** verifies submitted digital work with AI, records the verdict on-chain,
