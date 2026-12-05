@@ -3,6 +3,7 @@ import { loadConfig } from "./config";
 import { createChain } from "./chain";
 import { Listener } from "./listener";
 import { Store } from "./store";
+import { corsHeaders, fullVerdicts, isAdminRequest, publicVerdicts } from "./api";
 
 function log(message: string, extra?: Record<string, unknown>) {
   console.log(`[${new Date().toISOString()}] ${message}`, extra ?? "");
@@ -40,8 +41,16 @@ async function main() {
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || "/", `http://localhost:${cfg.port}`);
-    res.setHeader("access-control-allow-origin", "*");
+    for (const [name, value] of Object.entries(corsHeaders(req.headers.origin, cfg.corsOrigins))) {
+      res.setHeader(name, value);
+    }
     res.setHeader("content-type", "application/json");
+
+    if (req.method === "OPTIONS") {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
 
     if (req.method === "GET" && url.pathname === "/health") {
       res.end(
@@ -76,10 +85,16 @@ async function main() {
     }
 
     if (req.method === "GET" && url.pathname === "/verdicts") {
-      const records = Object.entries(store.get().processed)
-        .map(([eventKey, record]) => ({ eventKey, ...record }))
-        .sort((a, b) => (a.processedAt < b.processedAt ? 1 : -1));
-      res.end(JSON.stringify({ count: records.length, verdicts: records }));
+      // Public callers get the redacted projection (id + tx hash + timestamp); the full
+      // record with reasoning, scores and evidence summaries requires ADMIN_API_TOKEN.
+      const state = store.get();
+      if (isAdminRequest(req.headers, cfg.adminApiToken)) {
+        const records = fullVerdicts(state);
+        res.end(JSON.stringify({ count: records.length, admin: true, verdicts: records }));
+      } else {
+        const records = publicVerdicts(state);
+        res.end(JSON.stringify({ count: records.length, verdicts: records }));
+      }
       return;
     }
 

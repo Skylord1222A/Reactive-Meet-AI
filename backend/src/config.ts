@@ -1,5 +1,6 @@
 import path from "node:path";
 import dotenv from "dotenv";
+import { DEFAULT_CORS_ORIGINS } from "./api";
 
 dotenv.config({ path: path.resolve(__dirname, "..", "..", ".env") });
 dotenv.config();
@@ -30,6 +31,8 @@ export interface Config {
   evidenceMaxBytes: number;
   minApprovalConfidenceBps: number;
   signatureTtlSeconds: number;
+  corsOrigins: readonly string[];
+  adminApiToken: string;
   dataDir: string;
   port: number;
 }
@@ -49,6 +52,13 @@ function nonNegativeInt(name: string, fallback: number): number {
   return Number(raw);
 }
 
+function csvList(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+}
+
 export function loadConfig(): Config {
   const baseRpcUrl = process.env.BASE_SEPOLIA_RPC_URL?.trim() || "https://sepolia.base.org";
   const startBlockRaw = process.env.START_BLOCK?.trim();
@@ -61,6 +71,11 @@ export function loadConfig(): Config {
   if (!mockAi && geminiApiKey === "") {
     throw new Error("GEMINI_API_KEY is required unless MOCK_AI=1");
   }
+
+  const corsOrigins = csvList(process.env.CORS_ORIGINS);
+  if (corsOrigins.length === 0) corsOrigins.push(...DEFAULT_CORS_ORIGINS);
+
+  const dataDirRaw = process.env.DATA_DIR?.trim();
 
   const evaluatorPrivateKey = required("EVALUATOR_PRIVATE_KEY");
   const relayerPrivateKey = process.env.RELAYER_PRIVATE_KEY?.trim() || evaluatorPrivateKey;
@@ -102,7 +117,11 @@ export function loadConfig(): Config {
     evidenceMaxBytes: Number(process.env.EVIDENCE_MAX_BYTES || 262_144),
     minApprovalConfidenceBps: Number(process.env.MIN_APPROVAL_CONFIDENCE_BPS || 7_000),
     signatureTtlSeconds: Number(process.env.SIGNATURE_TTL_SECONDS || 3_600),
-    dataDir: path.resolve(__dirname, "..", "data"),
+    corsOrigins,
+    adminApiToken: process.env.ADMIN_API_TOKEN?.trim() || "",
+    // DATA_DIR lets a deployment mount a persistent volume anywhere; the default keeps
+    // state at backend/data regardless of whether the code runs from src/ or dist/.
+    dataDir: dataDirRaw ? path.resolve(dataDirRaw) : path.resolve(__dirname, "..", "data"),
     port: Number(process.env.BACKEND_PORT || 8787),
   };
 }

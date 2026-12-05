@@ -335,6 +335,78 @@ delivers the callback and the card flips to **Paid** or **Locked**.
 `MOCK_AI=1` runs a deterministic evaluator instead of Gemini — useful for demos without an
 API key. Every mock verdict is prefixed `[MOCK]` in its reason.
 
+### Production deployment (single persistent Node.js worker)
+
+The backend compiles to `dist/` and runs on plain Node — no TypeScript runner at runtime:
+
+```bash
+cd backend
+npm ci
+npm run build
+rm -rf node_modules
+npm ci --omit=dev
+node dist/index.js        # or: npm start
+```
+
+`tsx` is only used for development and tests, so the production install needs no dev
+dependencies. The build first copies the shared ABIs into `src/abis`, which `tsc` emits to
+`dist/abis`, so `dist/` is self-contained: deploy it together with `package.json`,
+`package-lock.json` and the production `node_modules`. `backend/.env.production.example`
+lists every production variable by name; provide values through the platform's secret
+store (or an `EnvironmentFile` with `0600` permissions), never a committed file.
+
+Requirements for a correct worker:
+
+- **Exactly one instance.** Cursor and retry queue live in a JSON file with no locking;
+  two workers would judge the same `WorkSubmitted` events twice.
+- **Persistent storage.** `state.json` is written atomically (tmp + rename) to
+  `backend/data/state.json` by default, or to `DATA_DIR` when set. Mount a volume at one
+  of those paths so the cursor and pending queue survive restarts and redeploys. Without
+  it the listener starts again from `START_BLOCK` (or the chain head if unset) and
+  already-settled work may be re-evaluated. Back the file up; `processed` is the only
+  record of judged events and grows over time.
+- **Always-on process.** The listener is a long-running poller; serverless platforms are
+  unsuitable. It needs egress to the Base Sepolia RPC, Gemini/Groq, and public HTTPS
+  evidence URLs.
+- **Startup checks.** Before the HTTP port opens, the backend reads `registry.evaluator()`
+  and the escrow bytecode. An unreachable RPC or a key that does not match the deployed
+  evaluator makes the process exit, so allow a generous start period and let the
+  supervisor restart it.
+- **Healthcheck.** `GET /health` on `BACKEND_PORT` (default 8787) returns listener state,
+  cursor, pending/retry counts and last error. Terminate with `SIGTERM`; the handler closes
+  the HTTP server and exits cleanly.
+
+Example systemd unit:
+
+```ini
+[Unit]
+Description=Autonomous Compute Judge backend
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/autonomous-compute-judge/backend
+EnvironmentFile=/etc/autonomous-compute-judge/backend.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+API exposure:
+
+- `CORS_ORIGINS` is a comma-separated allowlist (default `http://localhost:3000`).
+  Requests from other browser origins receive no CORS headers.
+- `GET /verdicts` is public but redacted: it returns `bountyId`, `statusName`,
+  `verdictTxHash` and `processedAt` only. Add `ADMIN_API_TOKEN` and send
+  `Authorization: Bearer <token>` (or `X-Admin-Token`) to receive full records with model
+  reasoning, scores and evidence summaries.
+- Both endpoints are unauthenticated reads; terminate TLS at a reverse proxy and expose
+  only what you intend to make public.
+
 ---
 
 ## 7. Local end-to-end rehearsal (no keys, no testnet)

@@ -1,6 +1,6 @@
-import BountyEscrowJson from "../../shared/abis/BountyEscrow.json";
-import VerdictRegistryJson from "../../shared/abis/VerdictRegistry.json";
-import IERC20Json from "../../shared/abis/IERC20.json";
+import BountyEscrowJson from "./abis/BountyEscrow.json";
+import VerdictRegistryJson from "./abis/VerdictRegistry.json";
+import IERC20Json from "./abis/IERC20.json";
 
 // Different loaders (tsc, tsx/esbuild, plain node) wrap JSON imports differently:
 // the parsed value may be the object itself, { abi }, or { default: { abi } }.

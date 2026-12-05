@@ -4,10 +4,20 @@
   "private": true,
   "description": "Listener + Gemini evaluator + EIP-712 verdict relayer for Autonomous Compute Judge",
   "scripts": {
+    "sync:abi": "node scripts/sync-abi.mjs",
+    "predev": "npm run sync:abi",
     "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
-    "test": "tsx --test test/retry.test.ts test/validator.test.ts test/store.test.ts test/gemini.test.ts test/groq.test.ts test/evaluator.test.ts",
+    "prebuild": "npm run sync:abi",
+    "build": "tsc -p tsconfig.build.json",
+    "prestart": "node -e \"require('fs').accessSync('dist/index.js')\"",
+    "start": "node dist/index.js",
+    "pretest": "npm run sync:abi",
+    "test": "tsx --test test/retry.test.ts test/validator.test.ts test/store.test.ts test/gemini.test.ts test/groq.test.ts test/evaluator.test.ts test/api.test.ts",
+    "pretypecheck": "npm run sync:abi",
     "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

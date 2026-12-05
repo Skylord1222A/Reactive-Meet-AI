@@ -19,4 +19,5 @@ backend/data/*.json
 !backend/data/.gitkeep
 shared/local.json
 frontend/lib/abis/
+backend/src/abis/
 *.tsbuildinfo
