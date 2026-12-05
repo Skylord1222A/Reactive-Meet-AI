@@ -8,17 +8,52 @@ to evaluate it against that rubric, validates the result, and signs an EIP-712 v
 a dedicated evaluator key. The signed verdict is recorded in **VerdictRegistry** on Base
 Sepolia; **Reactive Lasna** observes `VerdictRecorded` and issues a cross-chain callback to
 **BountyEscrow**, which pays the developer on `APPROVED` and locks the funds for human
-review on any other outcome. If Gemini suffers a genuine transient failure, **Groq** is used
-as a fallback under the same rubric, evidence, schema and validator.
+review on any other outcome. If Gemini cannot return a valid evaluation because of an
+eligible availability, timeout, rate-limit, network or service failure, **Groq** is used as
+a fallback under the same rubric, evidence, schema and validator.
 
 Built for the Reactive Omni Buildathon, **Reactive Meets AI** track.
 
-> **Status (verified 4 December 2026):** V2 is deployed on Base Sepolia and Reactive Lasna
-> and has been demonstrated end to end — six recorded testnet transactions from USDC
-> approval to a real **5 USDC payout**. Local verification: 43/43 Hardhat tests and 46/46
-> backend tests. **Testnets only — there is no mainnet deployment.**
+## Live Testnet Evidence
 
-### Judge quick facts
+**Live demo:** <https://reactive-meet-ai.vercel.app>
+
+**Networks:** Base Sepolia (chain ID 84532) and Reactive Lasna (chain ID 5318007). These are
+testnets; **no mainnet deployment exists**.
+
+**Deployed contracts**
+
+| Contract | Network | Address |
+|---|---|---|
+| BountyEscrow | Base Sepolia | [`0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f`](https://sepolia.basescan.org/address/0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f) |
+| VerdictRegistry | Base Sepolia | [`0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8`](https://sepolia.basescan.org/address/0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8) |
+| VerdictReactive | Reactive Lasna | [`0xCA64550c0a73ccf088CDa703CA8B838d08756666`](https://lasna.reactscan.net/address/0xCA64550c0a73ccf088CDa703CA8B838d08756666) |
+
+### Bounty #1 — paid end to end
+
+- Submission: **Implement a CSV row validator**
+- Reward: **5 USDC**
+- AI verdict: **APPROVED at 100% confidence**
+- Evidence: **6/6 tests passing**, **MIT licence** included
+- Settlement: **confirmed Reactive callback** and **successful 5 USDC payout**
+- Payout block: **67242510**
+- Payout transaction:
+  [`0x187166290038f4ef27a7b30a606ad0e7eba3b95ae725ea41384bd6a11c765da0`](https://sepolia.basescan.org/tx/0x187166290038f4ef27a7b30a606ad0e7eba3b95ae725ea41384bd6a11c765da0)
+
+The complete six-transaction Bounty #1 trail is listed in the
+[on-chain transaction ledger](#complete-on-chain-transaction-ledger).
+
+**Demo video:** [**Full 3-Minute Demo (Parts 1–3)**](https://youtu.be/aJhC6EkcxLw?is=P46isNoznzH-xrS9).
+Part 3 demonstrates the actual testnet payout.
+
+> **Status (verified 5 December 2026):** V2 is deployed on Base Sepolia and Reactive Lasna.
+> Seven bounties were created and submitted on the current contracts: **15 USDC funded,
+> 10 USDC paid, 5 USDC locked** (2 APPROVED, 4 REJECTED, 1 NEEDS_REVIEW). Bounty #1 and
+> #3 settled through the Reactive callback; #2 and #4–#7 remain locked. Local verification:
+> 43/43 Hardhat tests and 50/50 backend tests. **Testnets only — there is no mainnet
+> deployment.**
+
+## Judge quick facts
 
 - **What it does:** verifies submitted digital work with AI, records the verdict on-chain,
   and settles an escrowed bounty automatically when the verdict is approved.
@@ -27,8 +62,11 @@ Built for the Reactive Omni Buildathon, **Reactive Meets AI** track.
   the USDC release behind a Reactive Network callback.
 - **Core stack:** Solidity 0.8.29 (Hardhat) · Node.js + TypeScript backend · Next.js 15
   frontend · Gemini with Groq fallback · Reactive Network (Lasna).
-- **Proof of execution:** [Verified Testnet Deployment & Evidence](#verified-testnet-deployment--evidence)
-  — six transactions ending in a 5 USDC payout at block 67242510.
+- **Proof of execution:** [Seven-Bounty Test Results](#seven-bounty-test-results) — seven
+  current bounties, 15 USDC funded, 10 USDC paid, 5 USDC locked. Bounty #1's payout is at
+  block 67242510; the full hash trail is in the
+  [transaction ledger](#complete-on-chain-transaction-ledger).
+- **Current bounty count:** **seven** on-chain bounties (IDs 1–7). There is no eighth bounty.
 - **Networks:** Base Sepolia (chain ID 84532) and Reactive Lasna (chain ID 5318007).
 
 ## Project Links
@@ -38,52 +76,161 @@ Built for the Reactive Omni Buildathon, **Reactive Meets AI** track.
 | GitHub repository | https://github.com/Skylord1222A/Reactive-Meet-AI |
 | Live application | https://reactive-meet-ai.vercel.app |
 | Backend health check | https://reactive-meet-ai-production.up.railway.app/health |
+| **Full 3-Minute Demo (Parts 1–3)** | https://youtu.be/aJhC6EkcxLw?is=P46isNoznzH-xrS9 |
 
 The health endpoint is a liveness probe and intentionally returns only `{"ok":true}`;
-operational detail is kept in backend logs and the persisted state file. No demo video is
-stored in this repository.
+operational detail is kept in backend logs and the persisted state file. **Part 3** of the
+[Full 3-Minute Demo (Parts 1–3)](https://youtu.be/aJhC6EkcxLw?is=P46isNoznzH-xrS9)
+demonstrates the actual testnet payout.
 
-## Verified Testnet Deployment & Evidence
+## Seven-Bounty Test Results
 
-The project currently runs on **Base Sepolia (chain ID 84532)** and **Reactive Lasna
-(chain ID 5318007)**. These are testnets; **no mainnet deployment exists**.
+Seven current on-chain bounties (IDs **1–7**) were created and submitted. There is **no
+eighth bounty**: `nextBountyId()` is `8`, so IDs only 1–7 exist.
 
-### Base Sepolia
+| Bounty ID | Submission | Reward | AI verdict | Confidence | On-chain status | Funds |
+|---|---|---:|---|---:|---|---|
+| #1 | CSV Row Validator | 5 USDC | APPROVED | 100% | Paid | 5 USDC paid |
+| #2 | Contact Validator | 1 USDC | NEEDS_REVIEW | 0% | Locked | 1 USDC locked |
+| #3 | Product Inventory Validator | 5 USDC | APPROVED | 100% | Paid | 5 USDC paid |
+| #4 | Customer Email Validator | 1 USDC | REJECTED | 100% | Locked | 1 USDC locked |
+| #5 | Phone Number Validator | 1 USDC | REJECTED | 100% | Locked | 1 USDC locked |
+| #6 | Username Validator | 1 USDC | REJECTED | 100% | Locked | 1 USDC locked |
+| #7 | CSV Import Validator | 1 USDC | REJECTED | 100% | Locked | 1 USDC locked |
 
-**BountyEscrow**
-[`0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f`](https://sepolia.basescan.org/address/0x8e1896C3B70b3ff7384aAA8Abe88Beea648d4A2f)
+**Totals:** 7 bounties created and submitted; **15 USDC funded**; **10 USDC paid**;
+**5 USDC remains locked**; **2 APPROVED, 4 REJECTED, 1 NEEDS_REVIEW**.
 
-**VerdictRegistry**
-[`0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8`](https://sepolia.basescan.org/address/0x42e936ffD69E3288eDBc4aa500E6Db0BDaB037A8)
+### Why Bounty #2 is NEEDS_REVIEW
 
-### Reactive Lasna
+Bounty #2 was evaluated before the model-unavailable 404 classifier was fixed. Gemini
+returned a `404` stating that `models/gemini-2.5-flash` was no longer available. The
+classifier in the earlier deployment treated that response as a terminal provider error, so
+the Groq fallback did not activate and the verdict was recorded as **NEEDS_REVIEW with 0%**
+confidence. That verdict remains on-chain.
 
-**VerdictReactive**
-[`0xCA64550c0a73ccf088CDa703CA8B838d08756666`](https://lasna.reactscan.net/address/0xCA64550c0a73ccf088CDa703CA8B838d08756666)
+A later code fix added narrow handling for model-unavailable 404 errors, together with
+regression tests, and the updated deployment was verified. This fix affects future
+evaluations only; **Bounty #2 was not retrospectively re-evaluated**.
 
-### Successful V2 end-to-end transaction evidence
+The legacy Image Resizer record found in old local state files is **not** a current bounty
+and is deliberately excluded from this table.
 
-| Step | Description | Network | Transaction Hash |
-|------|-------------|---------|------------------|
-| 1 | USDC approval | Base Sepolia | [`0xcc4203db099d97c1c2b2335ffa7734c32929df9c78dd19b4e7b48271e4892e34`](https://sepolia.basescan.org/tx/0xcc4203db099d97c1c2b2335ffa7734c32929df9c78dd19b4e7b48271e4892e34) |
-| 2 | Bounty creation | Base Sepolia | [`0xa54d05512a14aa418d25492327ce6b7c33251c0ab082315c3012921e513d067a`](https://sepolia.basescan.org/tx/0xa54d05512a14aa418d25492327ce6b7c33251c0ab082315c3012921e513d067a) |
-| 3 | Evidence submission | Base Sepolia | [`0x71086de243a172629b9ca3d8d10c12f598041409afe9815c59745b29545f5a87`](https://sepolia.basescan.org/tx/0x71086de243a172629b9ca3d8d10c12f598041409afe9815c59745b29545f5a87) |
-| 4 | Approved verdict recording | Base Sepolia | [`0xad5af76156feea05daf0739bb5471f1df6f311c8bc51e1df7842c612d554a8d3`](https://sepolia.basescan.org/tx/0xad5af76156feea05daf0739bb5471f1df6f311c8bc51e1df7842c612d554a8d3) |
-| 5 | Reactive event and callback request | Reactive Lasna | [`0x19694ca1dfc4585d5d78702583feec0c1b92ee61372b276e68c73a3ae1f7b03e`](https://lasna.reactscan.net/tx/0x19694ca1dfc4585d5d78702583feec0c1b92ee61372b276e68c73a3ae1f7b03e) |
-| 6 | Callback delivery and successful payout | Base Sepolia | [`0x187166290038f4ef27a7b30a606ad0e7eba3b95ae725ea41384bd6a11c765da0`](https://sepolia.basescan.org/tx/0x187166290038f4ef27a7b30a606ad0e7eba3b95ae725ea41384bd6a11c765da0) |
+## Complete On-Chain Transaction Ledger
 
-These six transactions are the successful V2 end-to-end testnet demonstration, listed in
-execution order. The run completed the cross-chain workflow: work and verdict on Base
-Sepolia → detection and callback request on Reactive Lasna → callback delivery back on Base
-Sepolia. The final callback triggered an actual **5 USDC escrow payout** to the developer,
-recorded as `FundsReleased` in the delivery transaction. The demonstration was recorded on
-**4 December 2026**; the payout transaction was included at block **67242510** and all six
-receipts report status 1 (success).
+Every hash below is a real testnet transaction. The step codes are:
 
-Supporting repository records: the bounty creation and submission hashes plus their block
-numbers are stored in [`contracts/scripts/_e2e2.json`](contracts/scripts/_e2e2.json), and the
-verdict hash used by the read-only verification script is in
+- **C** — `BountyCreated` (BountyEscrow, Base Sepolia)
+- **S** — `WorkSubmitted` (BountyEscrow, Base Sepolia)
+- **V** — `VerdictRecorded` (VerdictRegistry, Base Sepolia)
+- **L** — `CallbackRequested` (VerdictReactive, Reactive Lasna)
+- **A** — `VerdictApplied` callback delivery (BountyEscrow, Base Sepolia)
+
+All recovered transaction receipts report **status 1 (success)**. A successful callback
+transaction does **not** by itself mean funds were paid: the `VerdictApplied` event includes a
+`paid` flag, and only #1 and #3 emitted `FundsReleased`.
+
+Base Sepolia explorer: `https://sepolia.basescan.org/tx/<hash>` · Reactive Lasna explorer:
+`https://lasna.reactscan.net/tx/<hash>`.
+
+### Bounty #1 — CSV Row Validator
+
+- **Approval — USDC approval (Base Sepolia):** `0xcc4203db099d97c1c2b2335ffa7734c32929df9c78dd19b4e7b48271e4892e34`
+- **C — BountyCreated (Base Sepolia):** `0xa54d05512a14aa418d25492327ce6b7c33251c0ab082315c3012921e513d067a`
+- **S — WorkSubmitted (Base Sepolia):** `0x71086de243a172629b9ca3d8d10c12f598041409afe9815c59745b29545f5a87`
+- **V — VerdictRecorded (Base Sepolia):** `0xad5af76156feea05daf0739bb5471f1df6f311c8bc51e1df7842c612d554a8d3`
+- **L — CallbackRequested (Reactive Lasna):** `0x19694ca1dfc4585d5d78702583feec0c1b92ee61372b276e68c73a3ae1f7b03e`
+- **A — Base callback and payout (Base Sepolia):** `0x187166290038f4ef27a7b30a606ad0e7eba3b95ae725ea41384bd6a11c765da0`
+
+### Bounty #2 — Contact Validator
+
+- **C — BountyCreated (Base Sepolia):** `0x5fa313d516e0513ad59e44e9c4dee041e3a8f779e4c51926c5bada32f735d249`
+- **S — WorkSubmitted (Base Sepolia):** `0xf2359bc1d47567fe74dce826082e14ccc97897cf390d71c49195df2832e86e3d`
+- **V — VerdictRecorded (Base Sepolia):** `0xed574994a35a564dd52931f0b97ea0acdaef90cb36443002440a142674fc441d`
+- **L — CallbackRequested (Reactive Lasna):** `0x8e8d6ee8f631879a162a3507e61087b3dc9669763c4f1714405b695d9be99b8c`
+- **A — Base callback (Base Sepolia):** `0x3e3c6e048ab6419594f91af9f6974b8f3a0b71c66f9f2ad5f5e0761dece74ccf`
+
+### Bounty #3 — Product Inventory Validator
+
+- **C — BountyCreated (Base Sepolia):** `0x1aca11a493ce7c3cbcc564065e68164d6244ede1e81d3a9e93cf65a02e6f421b`
+- **S — WorkSubmitted (Base Sepolia):** `0x9e989a54084cc0918203bd50e00468ac0c0bd77416c3d5c067f6e1584bcd10fc`
+- **V — VerdictRecorded (Base Sepolia):** `0xa73d7838a96e236cb7f6ccba18c937886ec4d26db1c6616d4b7c0a24e9e170e0`
+- **L — CallbackRequested (Reactive Lasna):** `0xe01fca4821015515604ae07a52fa11686a81998342440687c6396ae310a577fc`
+- **A — Base callback and payout (Base Sepolia):** `0x7e5f7660bca4cdc42760a9a0f1aebebeea55a312953b1571004160efa68654f8`
+
+### Bounty #4 — Customer Email Validator
+
+- **C — BountyCreated (Base Sepolia):** `0x0bc397a9a0fe1e1f2f5c9af98b6dd1419bae4bc798b0a41997454ef987bb6e45`
+- **S — WorkSubmitted (Base Sepolia):** `0x134129b4a95b11d9afdbc38dff39109ec940cabdc35c11e87818f91f0a062fb3`
+- **V — VerdictRecorded (Base Sepolia):** `0x433a8f39748af25484e8af453c71fe3e6303d885c8e72890c1cb8e4af14fba5c`
+- **L — CallbackRequested (Reactive Lasna):** `0xfebdede2f0b5803b9d5f688a49f9b35870a6d65bbc01faf83650e08c7a2f3033`
+- **A — Base callback (Base Sepolia):** `0xefc1dbb0081ebc90330ef360843a71986cca7fa0b5921e95ede7dec1c84669cc`
+
+### Bounty #5 — Phone Number Validator
+
+- **C — BountyCreated (Base Sepolia):** `0x38dfb380bb6e5ce0b3b6263678fc4b6b5ed546a2b06906ff2d1a2b879c111b99`
+- **S — WorkSubmitted (Base Sepolia):** `0xde0cbce55b8b59bc7ca34b8c394e0c2b337a46a12794836b8debdacebf151a15`
+- **V — VerdictRecorded (Base Sepolia):** `0xdb8b5cc4ba2ac14ba1bb3e18c257fbef5d802250ed81d302f99b77143c7c9a1b`
+- **L — CallbackRequested (Reactive Lasna):** `0xd35d082e4df897d1e31e65ea7d106f637dc37986b988bee4d26f41750ad4d08f`
+- **A — Base callback (Base Sepolia):** `0xc40f9f6396d304b66c62b794b7d709bacf20936b12f8eb01b22f5fcd13c1874c`
+
+### Bounty #6 — Username Validator
+
+- **C — BountyCreated (Base Sepolia):** `0xeca42054b36aed9bf62661f3aada2feeb77d30d1ff0f0237dafd5b25c1ec2f77`
+- **S — WorkSubmitted (Base Sepolia):** `0xcb0a8170804d928953a230d24e1d0a2bb7c9fe4cb7540b7c3bc1efab5d0fc8c6`
+- **V — VerdictRecorded (Base Sepolia):** `0x92af5f22599d938f725e2cd6d7be3538a2dea1be567a00a7736a2fa92db593a9`
+- **L — CallbackRequested (Reactive Lasna):** `0x3b77bd2798488ebf537d56b13675f48542ceaa7f9754c0ac2ea13e535ae90298`
+- **A — Base callback (Base Sepolia):** `0xa573e6403f0fafd4e2012fd254bb21eb66ecd6a8c86bb7e6f674cd1b679125a5`
+
+### Bounty #7 — CSV Import Validator
+
+- **C — BountyCreated (Base Sepolia):** `0x11eed0f1a6392abff494a0269fa76d92c0e331543febb8d0c13412fee38337dc`
+- **S — WorkSubmitted (Base Sepolia):** `0xa10103096ff457d281dded45a3ac9bc6c8f2a29bf8ff221446481b77d45d043c`
+- **V — VerdictRecorded (Base Sepolia):** `0x59f38870ddb2829365b83dfc94606898950ea8655d1e4305b6b214787bd8118c`
+- **L — CallbackRequested (Reactive Lasna):** `0xecae154a449fafef8d14291557fed5d3ec1d16100c7aa37e34815822d7d5d4f2`
+- **A — Base callback (Base Sepolia):** `0x6be7c18ce1d52899ab207dc1974257215d9573c10de593a3569743b69f131da1`
+
+### Settlement check
+
+| Bounty | Callback `paid` flag | `FundsReleased` | Result |
+|---|---|---|---|
+| #1 | `true` | yes | Paid 5 USDC |
+| #2 | `false` | no | Locked |
+| #3 | `true` | yes | Paid 5 USDC |
+| #4 | `false` | no | Locked |
+| #5 | `false` | no | Locked |
+| #6 | `false` | no | Locked |
+| #7 | `false` | no | Locked |
+
+Only #1 and #3 emitted `FundsReleased` and paid the developer. Bounties #2 and #4–#7 remain
+**Locked**; their callback records show `paid=false`. **No settlement or payout transaction
+exists for them**, and none is fabricated here.
+
+Supporting repository records: the original Bounty #1 creation/submission hashes and block
+numbers are in [`contracts/scripts/_e2e2.json`](contracts/scripts/_e2e2.json), and the
+read-only Bounty #1 verification script is
 [`contracts/scripts/final-verify.ts`](contracts/scripts/final-verify.ts).
+
+## AI Evaluation Architecture
+
+1. **Gemini is the primary evaluator.** It receives the rubric and untrusted evidence
+   off-chain and returns structured JSON.
+2. **Groq is the backup provider.** It is attempted only when Gemini cannot return a valid
+   evaluation because of an eligible availability, timeout, rate-limit, network, or service
+   failure, including a `404` that specifically identifies a model as unavailable.
+3. **Both providers pass the same checks.** Their output goes through the same structured
+   schema validation, policy rules and confidence floor. There is no weaker Groq path.
+4. **Groq is not a second vote.** A valid Gemini result — including `REJECTED` — is final.
+   Groq does not review or override it.
+5. **No valid evaluation means `NEEDS_REVIEW`.** Malformed output, disallowed failures, or
+   provider exhaustion produce a non-paying verdict; funds remain locked for human review.
+6. **Neither provider holds keys.** Gemini and Groq do not sign or submit transactions. A
+   separate evaluator key signs the validated verdict, and the relayer submits it.
+
+The later model-unavailable `404` fix is present in commit `ff49b7f` and covered by backend
+regression tests. It applies to future evaluations and did not change historical verdicts,
+including Bounty #2. The detailed classifier rules remain in **AI provider fallback** under
+Architecture.
 
 ## How It Works
 
@@ -95,7 +242,8 @@ verdict hash used by the read-only verification script is in
    before advancing its scan cursor.
 3. **AI Evaluation:** the backend fetches the evidence over HTTPS, then asks **Gemini** to
    evaluate it against the rubric off-chain. A validator enforces the output schema, policy
-   rules and confidence floor; Groq is consulted only for genuine transient Gemini failures.
+   rules and confidence floor; **Groq** is attempted only for eligible Gemini availability,
+   timeout, rate-limit, network or service failures. It is not a second vote.
 4. **Verdict Signing:** a validated result is signed as an EIP-712 payload by the dedicated
    evaluator key. The AI model itself holds no keys; signing is a separate backend step.
 5. **On-chain Recording:** the relayer submits `recordVerdict` to **VerdictRegistry**, which
@@ -113,32 +261,72 @@ verdict hash used by the read-only verification script is in
 
 **Separation of responsibilities**
 
-- **Gemini** performs off-chain AI evaluation only. It does not sign or submit transactions.
+- **Gemini (or the Groq fallback)** performs off-chain AI evaluation only. Neither provider
+  signs or submits transactions.
 - **The AI model holds no private keys** and **cannot directly control escrow funds**.
 - **VerdictRegistry** verifies the evaluator signature, records verdict information and
   emits the event consumed by Reactive.
 - **Reactive Network** monitors the registry event and initiates the cross-chain callback.
-  It does not run Gemini, evaluate work, or make the verdict.
+  It does not call an AI provider, evaluate work, or make the verdict.
 - **BountyEscrow** enforces the payment conditions and moves USDC according to the callback.
 
-## Current Implementation & Limitations
+## Limitations
 
-- AI evaluation is performed **off-chain** by Gemini (with an optional Groq fallback); the
-  blockchain only stores the signed verdict, never the model or its prompt.
-- Contracts and the cross-chain workflow are deployed and demonstrated on **testnets**
-  (Base Sepolia and Reactive Lasna), not mainnet.
-- The **approved-to-payout path has been demonstrated end to end**, including an actual
-  5 USDC payout.
-- Disputed submissions (`REJECTED` / `NEEDS_REVIEW`) remain **locked for human review**;
-  the creator resolves them, subject to the contract's 7-day refund window.
-- This is a **hackathon prototype and is not production-ready**. Operational caveats are
-  listed in [Security properties](#9-security-properties) and the sections above.
-- Only the approved path was proven by this single live demonstration. Rejections,
-  needs-review outcomes, cancellation/refunds and callback-failure recovery are covered by
-  the contract test suite and local rehearsal, not by the same end-to-end testnet run.
-- The project does **not** claim fully autonomous arbitration, and it does not claim that no
-  human intervention is ever needed. Humans remain responsible for locked-funds decisions,
-  and a failed one-shot callback requires operator intervention.
+- **AI evaluation runs off-chain.** Neither Gemini nor Groq is on-chain; the blockchain
+  stores only the signed verdict and reason hash.
+- This is a **testnet prototype, not production-ready**. The deployed contracts and the
+  cross-chain workflow run on Base Sepolia and Reactive Lasna only; no mainnet funds exist.
+- Seven bounties reached on-chain verdicts. **#1 and #3 paid** through `FundsReleased`;
+  **#2 and #4–#7 remain Locked** and require human review or the contract's creator-driven
+  resolution.
+- **Disputed submissions remain locked.** `REJECTED` and `NEEDS_REVIEW` do not auto-pay.
+  The creator can pay the developer or, after the 7-day review window, refund the reward.
+- **Callback failures may require operator intervention.** Delivery is effectively
+  one-shot; a failed callback does not retry automatically and may leave the bounty stuck in
+  `Submitted` until a human resolves the contract state and fee debt.
+- **A recorded AI verdict and escrow settlement are separate stages.** A successful
+  `VerdictRecorded` or callback transaction does not guarantee payment; settlement depends on
+  the verdict and the escrow branch that executes.
+- The approved payout path was executed for #1 and #3. Locked outcomes were **not**
+  resolved, so this project does **not** claim that disputes or human intervention are
+  unnecessary.
+- The 7-day refund window is the entire human-review mechanism; there is no on-chain dispute
+  or arbitration escalation beyond the creator's choice.
+- No rate limiting on the read-only backend endpoints. `MockUSDC` is only for local tests.
+  Contracts are not verified on BaseScan by the scripts; verify manually if desired.
+
+## Demo Wallet and Test Environment
+
+The testnet demonstration used **one dedicated testnet wallet** for the bounty creator,
+developer, and evaluator roles for convenience. This is a demo simplification, not the
+production design. Production should separate these roles, with an independently controlled
+evaluator signing key and appropriate access controls. **No mainnet funds were used.**
+
+## How to Reproduce
+
+1. Clone the repository:
+   `git clone https://github.com/Skylord1222A/Reactive-Meet-AI.git`
+2. Review [Prerequisites](#4-prerequisites) and the environment names in
+   [Deploy](#5-deploy-base-sepolia--lasna). Copy `.env.example` to `.env` and fill values
+   locally. Never commit secrets or private keys.
+3. Install dependencies in `contracts/`, `backend/`, and `frontend/` as shown in the
+   prerequisites.
+4. To redeploy rather than use the live deployment, run the existing scripts in order:
+   `npm run deploy:registry`, `npm run deploy:reactive`, `npm run deploy:escrow`, then
+   `npm run export-abi` (all from `contracts/`). Fund the reactive contract with lREACT and
+   the escrow with Base Sepolia ETH before expecting settlement.
+5. Open the live demo: <https://reactive-meet-ai.vercel.app>.
+6. Connect a Base Sepolia test wallet and switch to chain ID `84532`.
+7. Create and fund a bounty in the UI: approve the USDC transaction, then submit the
+   `createBounty` transaction.
+8. Submit work and evidence from another test account.
+9. Inspect the verdict in the UI, through the backend's `/verdicts` endpoint, or as a
+   `VerdictRecorded` event on BaseScan.
+10. Verify the Reactive Lasna `CallbackRequested` transaction on Reactscan and the Base
+    Sepolia `VerdictApplied`/escrow state on BaseScan. `cd contracts && npm run check`
+    performs a read-only configuration check.
+
+Do not expose secrets, private keys, or funded wallet material in commands, logs, or issues.
 
 ---
 
@@ -323,7 +511,7 @@ backend/                   Node + TypeScript service (tsx)
   src/listener.ts          chunked getLogs polling + durable pending queue
   src/store.ts             atomic JSON state (pending queue + processed records)
   src/index.ts             HTTP (/health, /verdicts) + graceful shutdown
-  test/                    46 tests (retry, validator, store, Gemini, Groq, fallback)
+  test/                    50 tests (retry, validator, store, Gemini, Groq, fallback)
 frontend/                  Next.js 15 + Tailwind v4
   app/page.tsx             dashboard
   components/              create form, bounty cards (submit/cancel/resolve)
@@ -698,6 +886,12 @@ Known limitations (deliberate MVP scope):
    contract is out of lREACT, emissions stop until funded. Reactscan shows activity.
 5. **USDC faucet availability** depends on Circle's testnet faucet.
 6. The vendored library is licensed `UNLICENSED` upstream — see `NOTICE.md`.
+7. **Demo video:** [Full 3-Minute Demo (Parts 1–3)](https://youtu.be/aJhC6EkcxLw?is=P46isNoznzH-xrS9)
+   — Part 3 demonstrates the actual testnet payout.
+8. **Local state file:** `backend/data/state.json` is a local operational artifact and is
+   not the authoritative seven-bounty ledger. Old local records from the superseded
+   deployment (including the Image Resizer entry) must not be counted as current bounties;
+   the current escrow's on-chain IDs 1–7 are authoritative.
 
 ---
 
@@ -707,27 +901,33 @@ Known limitations (deliberate MVP scope):
 |-------|--------|
 | `npx hardhat compile` (solc 0.8.29, cancun) | PASS |
 | `npx hardhat test` | **43 passing** (escrow payout/lock/auth/replay/cancel/resolve, registry signature suite, reactive routing/payload, deployment-config regressions) |
-| `npm test` (backend, `node:test`) | **46 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network, 409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
+| `npm test` (backend, `node:test`) | **50 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network/model-unavailable 404, generic 404/409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
 | `npm run demo` (in-process full loop) | PASS — END-TO-END LOOP OK |
 | Backend against a live local node (`MOCK_AI=1`) | PASS — detected `WorkSubmitted`, signed and submitted verdict tx, persisted `score` |
 | Backend crash/restart | PASS — resumed at saved block, no duplicate verdict, empty pending queue |
 | Simulated reactive callback → escrow payout | PASS — status Paid, developer received 5 USDC |
 | `tsc --noEmit` (contracts, backend, frontend) | PASS |
 | Mainnet configuration present | **NONE** — only Base Sepolia 84532 and Lasna 5318007 |
-| Base Sepolia / Lasna V2 deployment | **EXECUTED** — see [Verified Testnet Deployment & Evidence](#verified-testnet-deployment--evidence) |
-| Live V2 end-to-end demonstration | PASS — six transactions concluded by a **5 USDC payout** at block 67242510 (status 1, no `CallbackFailure`) |
+| Base Sepolia / Lasna V2 deployment | **EXECUTED** — see [Live Testnet Evidence](#live-testnet-evidence) |
+| Seven-bounty testnet execution | **EXECUTED** — 7 created/submitted, 15 USDC funded, 10 USDC paid, 5 USDC locked; 2 APPROVED, 4 REJECTED, 1 NEEDS_REVIEW |
+| Reactive callback delivery | **EXECUTED** — all seven `VerdictApplied` callbacks; only #1/#3 emitted `FundsReleased`; #2/#4–#7 have `paid=false` and remain Locked |
+| Live approved payouts | PASS — Bounty #1's six-transaction trail ends at block 67242510; Bounty #1 and #3 each emitted `FundsReleased` for 5 USDC |
 
 ---
 
 ## 12. Demo checklist (< 3 minutes)
 
-1. Show the BaseScan escrow address and the Reactscan reactive contract address.
-2. Create a bounty in the UI (approve + create tx hashes are visible in the wallet).
-3. Submit work from a second account → point at the `WorkSubmitted` tx.
-4. Show backend logs: evidence fetched, Gemini verdict, signed payload, `recordVerdict` tx.
-5. Show the `VerdictRecorded` event on BaseScan.
-6. Show the callback on Reactscan (reactive tx + callback) and the escrow `FundsReleased`.
-7. Show the UI flipping to **Paid** with the verdict reason and confidence.
+1. Open the live demo and show the seven-bounty results table (2 paid, 4 rejected,
+   1 needs-review; 10 USDC paid, 5 USDC locked).
+2. Show the BaseScan escrow address and the Reactscan reactive contract address.
+3. Create a bounty in the UI (approve + create tx hashes are visible in the wallet).
+4. Submit work from a second account → point at the `WorkSubmitted` tx.
+5. Show backend logs: evidence fetched, Gemini verdict, signed payload, `recordVerdict` tx.
+6. Show the `VerdictRecorded` event on BaseScan.
+7. Show the callback on Reactscan (reactive tx + callback) and the escrow `FundsReleased`
+   for an approved bounty.
+8. Show the UI flipping to **Paid** with the verdict reason and confidence. For a rejected
+   or needs-review example, show the callback's `paid=false` and the **Locked** state.
 
 ---
 
@@ -740,6 +940,8 @@ Known limitations (deliberate MVP scope):
 | Backend says evaluator mismatch | `EVALUATOR_PRIVATE_KEY` does not match `registry.evaluator()` |
 | Submission never settles | Check the backend log and `pending[]` in the persisted state (`backend/data/state.json` by default) for `attempts`/`lastError`; the item keeps retrying with backoff and survives restarts. Fix the cause (RPC, Gemini key, escrow status) and it will drain. |
 | Gemini 429/5xx/timeouts | Retried automatically (`GEMINI_MAX_RETRIES`, `GEMINI_TIMEOUT_MS`), then Groq is attempted if configured (`GROQ_*`); if both fail the verdict is `NEEDS_REVIEW` (funds stay locked, nothing silently skipped) |
+| Gemini says the model is unavailable (404) | Eligible **only** when the 404 message specifically identifies an unavailable, unsupported, or nonexistent model; Groq is attempted once. Generic 404s remain terminal and route to `NEEDS_REVIEW` |
+| Callback succeeded but no payout | Check `VerdictApplied.paid` and whether `FundsReleased` was emitted. A `paid=false` callback locks the bounty instead of paying it; only `APPROVED` pays |
 | Creator cannot refund a locked bounty | Refunds are gated for `LOCK_REVIEW_PERIOD` (7 days) after the lock; paying the developer is always allowed |
 | Listener misses old submissions | Set `START_BLOCK` to the escrow deployment block and clear `backend/data/state.json` |
 | Public RPC rate-limits getLogs | Lower `BLOCK_CHUNK_SIZE`, use a dedicated RPC URL |
