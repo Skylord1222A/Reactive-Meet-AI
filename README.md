@@ -15,7 +15,7 @@ an unclaimed bounty, and can resolve a locked one (pay the developer immediately
 themselves after a review period).
 
 > Status: contracts + backend + frontend are implemented and verified locally end to end
-> (43/43 Hardhat tests, 45/45 backend tests, live backend run against a local node including
+> (43/43 Hardhat tests, 46/46 backend tests, live backend run against a local node including
 > a crash/restart check, simulated reactive callback, USDC payout). **No Base Sepolia or
 > Lasna deployment has been executed as part of this repo's creation** — the scripts and
 > runbook below are ready for you to run with your keys.
@@ -107,8 +107,8 @@ and `GROQ_MODEL` to enable the fallback (read from env; never logged). `GROQ_TIM
 `GROQ_MAX_RETRIES` bound request time and transient retries.
 
 Each stored evaluation records the actual `provider` (`gemini`/`groq`/`policy`), `model`,
-`evaluatedAt`, and `evidenceSummary`; these are returned by `/verdicts` and included in
-`/health` provider status (without any secret).
+`evaluatedAt`, and `evidenceSummary`; these are returned only in the admin
+(`ADMIN_API_TOKEN`) view of `/verdicts`.
 
 ### Reliable event processing
 
@@ -201,7 +201,7 @@ backend/                   Node + TypeScript service (tsx)
   src/listener.ts          chunked getLogs polling + durable pending queue
   src/store.ts             atomic JSON state (pending queue + processed records)
   src/index.ts             HTTP (/health, /verdicts) + graceful shutdown
-  test/                    45 tests (retry, validator, store, Gemini, Groq, fallback)
+  test/                    46 tests (retry, validator, store, Gemini, Groq, fallback)
 frontend/                  Next.js 15 + Tailwind v4
   app/page.tsx             dashboard
   components/              create form, bounty cards (submit/cancel/resolve)
@@ -372,9 +372,10 @@ Requirements for a correct worker:
   and the escrow bytecode. An unreachable RPC or a key that does not match the deployed
   evaluator makes the process exit, so allow a generous start period and let the
   supervisor restart it.
-- **Healthcheck.** `GET /health` on `BACKEND_PORT` (default 8787) returns listener state,
-  cursor, pending/retry counts and last error. Terminate with `SIGTERM`; the handler closes
-  the HTTP server and exits cleanly.
+- **Healthcheck.** `GET /health` on `BACKEND_PORT` (default 8787) returns only
+  `{"ok":true}`; listener state, addresses, pending counts and errors stay in the process
+  log and the persisted state file. Terminate with `SIGTERM`; the handler closes the HTTP
+  server and exits cleanly.
 
 Example systemd unit:
 
@@ -584,7 +585,7 @@ Known limitations (deliberate MVP scope):
 |-------|--------|
 | `npx hardhat compile` (solc 0.8.29, cancun) | PASS |
 | `npx hardhat test` | **43 passing** (escrow payout/lock/auth/replay/cancel/resolve, registry signature suite, reactive routing/payload, deployment-config regressions) |
-| `npm test` (backend, `node:test`) | **45 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network, 409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
+| `npm test` (backend, `node:test`) | **46 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network, 409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
 | `npm run demo` (in-process full loop) | PASS — END-TO-END LOOP OK |
 | Backend against a live local node (`MOCK_AI=1`) | PASS — detected `WorkSubmitted`, signed and submitted verdict tx, persisted `score` |
 | Backend crash/restart | PASS — resumed at saved block, no duplicate verdict, empty pending queue |
@@ -614,7 +615,7 @@ Known limitations (deliberate MVP scope):
 | Reactscan shows no activity | Reactive contract unfunded (needs lREACT) or subscription not indexed yet |
 | `CallbackFailure` / no payout | Escrow has no ETH for callback fees, or the callback ran out of gas; fund the escrow and call `coverDebt()`. A failure does not retry on its own — see "Callback delivery and recovery" above |
 | Backend says evaluator mismatch | `EVALUATOR_PRIVATE_KEY` does not match `registry.evaluator()` |
-| Submission never settles | Check `/health` → `pending[]` for `attempts`/`lastError`; the item keeps retrying with backoff and survives restarts. Fix the cause (RPC, Gemini key, escrow status) and it will drain. |
+| Submission never settles | Check the backend log and `pending[]` in the persisted state (`backend/data/state.json` by default) for `attempts`/`lastError`; the item keeps retrying with backoff and survives restarts. Fix the cause (RPC, Gemini key, escrow status) and it will drain. |
 | Gemini 429/5xx/timeouts | Retried automatically (`GEMINI_MAX_RETRIES`, `GEMINI_TIMEOUT_MS`), then Groq is attempted if configured (`GROQ_*`); if both fail the verdict is `NEEDS_REVIEW` (funds stay locked, nothing silently skipped) |
 | Creator cannot refund a locked bounty | Refunds are gated for `LOCK_REVIEW_PERIOD` (7 days) after the lock; paying the developer is always allowed |
 | Listener misses old submissions | Set `START_BLOCK` to the escrow deployment block and clear `backend/data/state.json` |

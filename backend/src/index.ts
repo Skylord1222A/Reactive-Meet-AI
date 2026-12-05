@@ -3,7 +3,7 @@ import { loadConfig } from "./config";
 import { createChain } from "./chain";
 import { Listener } from "./listener";
 import { Store } from "./store";
-import { corsHeaders, fullVerdicts, isAdminRequest, publicVerdicts } from "./api";
+import { corsHeaders, fullVerdicts, isAdminRequest, publicHealth, publicVerdicts } from "./api";
 
 function log(message: string, extra?: Record<string, unknown>) {
   console.log(`[${new Date().toISOString()}] ${message}`, extra ?? "");
@@ -53,34 +53,7 @@ async function main() {
     }
 
     if (req.method === "GET" && url.pathname === "/health") {
-      res.end(
-        JSON.stringify({
-          ok: true,
-          mockAi: cfg.mockAi,
-          model: cfg.mockAi ? "mock" : cfg.geminiModel,
-          fallback: {
-            provider: "groq",
-            enabled: groqEnabled,
-            model: groqEnabled ? cfg.groqModel : null,
-          },
-          chainId: cfg.chainId,
-          registry: cfg.registryAddress,
-          escrow: cfg.escrowAddress,
-          evaluator: chain.evaluatorAddress,
-          relayer: chain.relayerAddress,
-          listener: listener.state,
-          lastBlock: store.get().lastBlock,
-          processedCount: Object.keys(store.get().processed).length,
-          pendingCount: store.pendingCount(),
-          pending: Object.values(store.get().pending).map((p) => ({
-            key: p.key,
-            bountyId: p.bountyId,
-            attempts: p.attempts,
-            nextAttemptAt: p.nextAttemptAt,
-            lastError: p.lastError,
-          })),
-        })
-      );
+      res.end(JSON.stringify(publicHealth()));
       return;
     }
 

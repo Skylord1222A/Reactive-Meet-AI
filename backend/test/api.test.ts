@@ -4,6 +4,7 @@ import {
   corsHeaders,
   fullVerdicts,
   isAdminRequest,
+  publicHealth,
   publicVerdicts,
   toPublicVerdict,
 } from "../src/api";
@@ -26,6 +27,13 @@ const record = (over: Partial<ProcessedRecord> = {}): ProcessedRecord => ({
   verdictTxHash: "0x" + "22".repeat(32),
   processedAt: "2026-12-04T00:01:00.000Z",
   ...over,
+});
+
+test("public health response exposes only ok", () => {
+  const payload = publicHealth();
+  assert.deepEqual(payload, { ok: true });
+  assert.deepEqual(Object.keys(payload), ["ok"]);
+  assert.equal(JSON.stringify(payload), '{"ok":true}');
 });
 
 test("CORS reflects only configured origins", () => {

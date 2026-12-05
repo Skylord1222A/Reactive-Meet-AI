@@ -5,6 +5,12 @@ import type { PersistedState, ProcessedRecord } from "./types";
 /// Used when CORS_ORIGINS is unset, which matches `next dev` on the default port.
 export const DEFAULT_CORS_ORIGINS = ["http://localhost:3000"];
 
+/// Public liveness payload. The unauthenticated endpoint deliberately omits listener
+/// state, addresses, pending counts and error strings; keep that detail in logs.
+export function publicHealth(): { ok: true } {
+  return { ok: true };
+}
+
 interface PublicVerdict {
   bountyId: string;
   statusName: string;
