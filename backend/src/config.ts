@@ -122,6 +122,7 @@ export function loadConfig(): Config {
     // DATA_DIR lets a deployment mount a persistent volume anywhere; the default keeps
     // state at backend/data regardless of whether the code runs from src/ or dist/.
     dataDir: dataDirRaw ? path.resolve(dataDirRaw) : path.resolve(__dirname, "..", "data"),
-    port: Number(process.env.BACKEND_PORT || 8787),
+    // Railway (and similar platforms) inject PORT; BACKEND_PORT stays the local override.
+    port: Number(process.env.PORT || process.env.BACKEND_PORT || 8787),
   };
 }

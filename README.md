@@ -15,7 +15,7 @@ an unclaimed bounty, and can resolve a locked one (pay the developer immediately
 themselves after a review period).
 
 > Status: contracts + backend + frontend are implemented and verified locally end to end
-> (43/43 Hardhat tests, 40/40 backend tests, live backend run against a local node including
+> (43/43 Hardhat tests, 45/45 backend tests, live backend run against a local node including
 > a crash/restart check, simulated reactive callback, USDC payout). **No Base Sepolia or
 > Lasna deployment has been executed as part of this repo's creation** — the scripts and
 > runbook below are ready for you to run with your keys.
@@ -201,7 +201,7 @@ backend/                   Node + TypeScript service (tsx)
   src/listener.ts          chunked getLogs polling + durable pending queue
   src/store.ts             atomic JSON state (pending queue + processed records)
   src/index.ts             HTTP (/health, /verdicts) + graceful shutdown
-  test/                    40 tests (retry, validator, store, Gemini, Groq, fallback)
+  test/                    45 tests (retry, validator, store, Gemini, Groq, fallback)
 frontend/                  Next.js 15 + Tailwind v4
   app/page.tsx             dashboard
   components/              create form, bounty cards (submit/cancel/resolve)
@@ -407,6 +407,39 @@ API exposure:
 - Both endpoints are unauthenticated reads; terminate TLS at a reverse proxy and expose
   only what you intend to make public.
 
+### Railway deployment (backend)
+
+The root `Dockerfile` builds only the backend, and the build context is the repository
+root so `shared/abis` is available. Railway uses it automatically when the service's root
+directory is the repository root.
+
+1. Create a Railway project from the GitHub repo. Keep the service root at `/` and the
+   Dockerfile path at `Dockerfile`; do not set a custom start command — the image runs
+   `node dist/index.js`.
+2. Add the variables from `backend/.env.production.example`. Railway injects `PORT`
+   automatically, so leave it alone (the backend prefers `PORT` and falls back to
+   `BACKEND_PORT` for local use).
+3. Attach a volume mounted at **`/app/backend/data`**. `state.json` lives there, and the
+   entrypoint fixes ownership so the non-root `node` user can write to it.
+4. Keep the service at **exactly one replica**. The listener and retry queue use a local
+   JSON file with no distributed lock, so a second instance would double-judge events.
+5. Set the healthcheck to HTTP path **`/health`** on Railway's `PORT`. The image also
+   declares a Docker `HEALTHCHECK` against the same path; allow about 60 seconds of start
+   period because startup verifies the RPC, the evaluator key and the escrow contract
+   before the HTTP server listens.
+6. Set `CORS_ORIGINS` to the deployed frontend origin(s). Set `ADMIN_API_TOKEN` only if you
+   need the full `/verdicts` records.
+
+Build the image locally (no deployment):
+
+```bash
+docker build -t acj-backend .
+```
+
+The image contains no `.env` and no private keys; secrets come from Railway variables.
+Deploy the frontend as a separate service and set its build-time
+`NEXT_PUBLIC_BACKEND_URL` to this service's public URL.
+
 ---
 
 ## 7. Local end-to-end rehearsal (no keys, no testnet)
@@ -551,7 +584,7 @@ Known limitations (deliberate MVP scope):
 |-------|--------|
 | `npx hardhat compile` (solc 0.8.29, cancun) | PASS |
 | `npx hardhat test` | **43 passing** (escrow payout/lock/auth/replay/cancel/resolve, registry signature suite, reactive routing/payload, deployment-config regressions) |
-| `npm test` (backend, `node:test`) | **40 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network, 409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
+| `npm test` (backend, `node:test`) | **45 passing** (retry/backoff, score + policy, pending-queue persistence, Gemini timeout/retry, Groq request/retry/timeout, fallback only on 408/429/5xx/timeout/network, 409/425 + malformed/schema-invalid output → NEEDS_REVIEW without fallback, terminal NEEDS_REVIEW marked processed across restart) |
 | `npm run demo` (in-process full loop) | PASS — END-TO-END LOOP OK |
 | Backend against a live local node (`MOCK_AI=1`) | PASS — detected `WorkSubmitted`, signed and submitted verdict tx, persisted `score` |
 | Backend crash/restart | PASS — resumed at saved block, no duplicate verdict, empty pending queue |

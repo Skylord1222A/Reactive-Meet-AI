@@ -1,0 +1,16 @@
+.git
+.gitignore
+**/node_modules
+**/dist
+**/.next
+**/artifacts
+**/cache
+**/typechain-types
+backend/data
+frontend
+contracts
+demo-evidence
+.env
+.env.*
+*.log
+README.md
